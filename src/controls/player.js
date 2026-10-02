@@ -23,6 +23,7 @@ export class Player {
     this.enabled = false;
     this.keys = new Set();
     this.axis = { x: 0, y: 0 }; // analogue input from the touch joystick
+    this.invertLook = false; // flips both look axes (toggled with the I key)
     this.bobPhase = 0;
     this.bobAmount = 0;
 
@@ -52,6 +53,7 @@ export class Player {
   }
 
   look(dx, dy, sensitivity) {
+    if (this.invertLook) sensitivity = -sensitivity;
     this.yaw -= dx * sensitivity;
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sensitivity, -MAX_PITCH, MAX_PITCH);
   }

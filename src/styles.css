@@ -310,3 +310,45 @@ body.is-free #scene:active { cursor: grabbing; }
 }
 .look__row i { width: 14px; height: 14px; border: 1px solid #555; }
 .look__row small { font-family: var(--mono); font-weight: 400; font-size: 9px; color: var(--grey); margin-left: 6px; }
+
+/* ---------- Heist counter ---------- */
+.money {
+  position: absolute; top: 64px; right: 18px;
+  font-family: var(--mono); font-weight: 700; font-size: 26px; letter-spacing: 0.02em;
+  color: var(--green); text-shadow: 0 0 14px rgba(166, 255, 0, 0.55), 0 2px 0 #000;
+  opacity: 0; transition: opacity 0.5s; pointer-events: none; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.money.is-on { opacity: 1; transition: none; }
+@media (max-width: 760px) { .money { top: 52px; right: 10px; font-size: 18px; } }
+
+/* The balance is always on screen. */
+.money { opacity: 1; }
+.modal__info .btn--ghost:disabled:hover { background: transparent; }
+.cart__note { min-height: 14px; margin-top: 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--pink); }
+
+/* ---------- Order placed ---------- */
+.congrats {
+  position: fixed; inset: 0; z-index: 55;
+  background: rgba(5, 5, 5, 0.82);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.congrats canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.congrats__box {
+  position: relative; width: min(520px, 100%);
+  background: var(--black); border: 1px solid var(--white);
+  padding: 34px 34px 30px; text-align: center;
+  animation: congrats-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes congrats-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.congrats__ref { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; color: var(--grey); margin-bottom: 14px; }
+.congrats h2 {
+  font-weight: 800; font-size: clamp(28px, 6vw, 46px); line-height: 1; letter-spacing: -0.01em; color: var(--green);
+  animation: congrats-flash 0.9s steps(2) 3;
+}
+@keyframes congrats-flash { 50% { color: var(--pink); } }
+.congrats__sub { margin-top: 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.2em; }
+.congrats__total { margin: 22px 0 6px; font-weight: 800; font-size: 40px; }
+.congrats__meta { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; color: var(--grey); margin-bottom: 6px; }
+.congrats__meta--green { color: var(--green); margin-bottom: 24px; }
+.congrats .btn + .btn { margin-top: 8px; }

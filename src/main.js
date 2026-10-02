@@ -33,6 +33,8 @@ import { CartPanel } from './ui/cartPanel.js';
 import { ProductModal } from './ui/modal.js';
 import { Ambient } from './audio.js';
 import { Outfit } from './outfit.js';
+import { Wallet } from './store/wallet.js';
+import { Congrats } from './ui/congrats.js';
 import { Avatar, AVATAR_LAYER } from './world/avatar.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,6 +95,7 @@ let inStore = false;
 const cart = new Cart();
 const audio = new Ambient();
 const outfit = new Outfit(); // what the visitor is trying on
+const wallet = new Wallet(); // starts at 0 — see the cash pallet behind the counter
 
 const hud = $('hud');
 const pauseEl = $('pause');
@@ -112,6 +115,14 @@ function showHover(item) {
   crosshair.classList.toggle('is-hot', !!item);
   hoverLabel.classList.toggle('is-on', !!item);
   if (!item) return;
+  if (item.userData.tooltip) return hoverLabel.replaceChildren(item.userData.tooltip);
+  if (item.userData.link) {
+    hoverLabel.replaceChildren(
+      item.userData.link.label,
+      Object.assign(document.createElement('small'), { textContent: 'CLICK · OPENS IN A NEW TAB' }),
+    );
+    return;
+  }
   const p = PRODUCTS[item.userData.productId];
   hoverLabel.replaceChildren(
     `${p.name.toUpperCase()} — ${formatPrice(p.price)}`,
@@ -194,15 +205,75 @@ const cartPanel = new CartPanel(cart, {
     setState('cart');
     if (isLocked()) document.exitPointerLock();
   },
-  onClose: resume,
+  onClose: () => {
+    congrats.hide();
+    resume();
+  },
   outfit,
+  wallet,
+  onOrder: (order) => {
+    rollMoney(1200); // balance drops by what was spent
+    congrats.show(order, wallet.balance);
+  },
 });
+
+// "Continue shopping" closes the popup and the cart, and drops back into the store.
+const congrats = new Congrats({ onContinue: () => cartPanel.close() });
+
+// Balance readout (top right). It rolls towards the wallet's balance whenever that changes.
+const moneyEl = $('money');
+const fmtMoney = (n) => `${Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')} USD`;
+let moneyShown = 0;
+let moneyRaf;
+function rollMoney(duration) {
+  const from = moneyShown;
+  const to = wallet.balance;
+  const start = performance.now();
+  cancelAnimationFrame(moneyRaf);
+  const run = (now) => {
+    const t = Math.min((now - start) / duration, 1);
+    moneyShown = from + (to - from) * t;
+    moneyEl.textContent = fmtMoney(moneyShown);
+    if (t < 1) moneyRaf = requestAnimationFrame(run);
+  };
+  moneyRaf = requestAnimationFrame(run);
+}
+
+// The cash pallet: coins sound + the balance racing up by a million.
+function stealMoney(stack) {
+  // the cash is gone for good; only the empty pallet is left behind
+  interaction.remove(stack);
+  stack.visible = false;
+  renderer.shadowMap.needsUpdate = true;
+  audio.coins();
+  wallet.add(1_000_000);
+  rollMoney(2000);
+}
 
 function openProduct(item) {
   if (!item) return;
+  if (item.userData.action === 'steal') return stealMoney(item);
+  if (item.userData.link) {
+    // wall buttons: open the link in a new tab (called from a click, so not blocked)
+    window.open(item.userData.link.url, '_blank', 'noopener,noreferrer');
+    if (isLocked()) document.exitPointerLock();
+    return;
+  }
   setState('modal');
   if (isLocked()) document.exitPointerLock();
   modal.open(item.userData);
+}
+
+// Invert look (both axes). Remembered between visits.
+const INVERT_KEY = 'rawsoul-invert-look';
+function toggleInvert() {
+  player.invertLook = !player.invertLook;
+  try {
+    localStorage.setItem(INVERT_KEY, player.invertLook ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+  toast(`MOUSE LOOK ${player.invertLook ? 'INVERTED' : 'NORMAL'}`);
 }
 
 const soundBtn = $('sound-btn');
@@ -225,6 +296,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space')) return enter();
   if (e.code === 'KeyM' && state !== 'loading') return toggleSound();
+  if (e.code === 'KeyI' && player) return toggleInvert();
   if (e.code === 'KeyC') {
     if (state === 'playing' || state === 'paused') cartPanel.open();
     else if (state === 'cart') cartPanel.close();
@@ -237,7 +309,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   // any other key dismisses the "click to walk" screen
-  if (state === 'paused' && e.code !== 'KeyC' && !e.metaKey && !e.ctrlKey && !e.altKey) lock();
+  if (state === 'paused' && e.code !== 'KeyC' && e.code !== 'KeyI' && !e.metaKey && !e.ctrlKey && !e.altKey) lock();
 });
 
 // free-look fallback: drag to look, click to inspect, hover with the cursor
@@ -315,6 +387,7 @@ async function boot() {
 
   await progress(0.62, 'HANGING STOCK');
   player = new Player(camera, canvas, world.colliders);
+  player.invertLook = localStorage.getItem(INVERT_KEY) === '1';
   interaction = new Interaction(camera, world.items, world.blockers, showHover);
   // try-on: the clothes-only avatar is drawn by the mirrors' cameras, never by the player's
   avatar = new Avatar(scene, outfit);
@@ -389,7 +462,7 @@ tick();
 
 if (import.meta.env.DEV) {
   // handy for poking at the scene from the console during development
-  window.__rawsoul = { scene, camera, renderer, cart, get world() { return world; }, get player() { return player; }, get intro() { return intro; }, get state() { return state; }, get interaction() { return interaction; }, outfit, setState, openProduct, enter,
+  window.__rawsoul = { scene, camera, renderer, cart, get world() { return world; }, get player() { return player; }, get intro() { return intro; }, get state() { return state; }, get interaction() { return interaction; }, outfit, wallet, stealMoney, setState, openProduct, enter,
     // advance the simulation manually (useful when the tab is hidden and rAF is paused)
     step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) frame(dt); } };
 }

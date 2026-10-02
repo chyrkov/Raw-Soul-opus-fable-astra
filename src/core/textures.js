@@ -166,6 +166,35 @@ export function signTexture({ w = 512, h = 256, bg = '#0a0a0a', lines = [] }) {
   return tex;
 }
 
+/** Face of a banded banknote bundle (top of each cash brick). */
+export function banknoteTexture() {
+  const [c, g] = makeCanvas(256, 112);
+  g.fillStyle = '#5f9a57';
+  g.fillRect(0, 0, 256, 112);
+  g.strokeStyle = '#2f5f2c';
+  g.lineWidth = 5;
+  g.strokeRect(9, 9, 238, 94);
+  g.fillStyle = '#3d7438';
+  g.beginPath();
+  g.ellipse(128, 56, 30, 38, 0, 0, Math.PI * 2);
+  g.fill();
+  g.font = '800 30px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#254d23';
+  g.fillText('100', 20, 34);
+  g.fillText('100', 180, 82);
+  // paper band
+  g.fillStyle = '#efefe6';
+  g.fillRect(96, 0, 64, 112);
+  g.fillStyle = '#a6ff00';
+  g.fillRect(96, 48, 64, 16);
+  grain(g, 256, 112, 14);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 /** White-to-black vertical ramp for additive light beams. */
 export function beamTexture() {
   const [c, g] = makeCanvas(8, 256);

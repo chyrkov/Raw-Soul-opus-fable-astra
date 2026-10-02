@@ -34,6 +34,7 @@
         <button id="sound-btn" class="btn" aria-pressed="true">SOUND ON</button>
         <button id="cart-btn" class="btn">CART <b id="cart-count">0</b></button>
       </div>
+      <div id="money" class="money">0 USD</div>
       <div id="crosshair" class="crosshair"></div>
       <div id="hover-label" class="hover-label"></div>
       <div id="hint" class="hud__hint">
@@ -42,6 +43,7 @@
         <span><kbd>CLICK</kbd> INSPECT</span>
         <span><kbd>C</kbd> CART</span>
         <span><kbd>M</kbd> SOUND</span>
+        <span><kbd>I</kbd> INVERT LOOK</span>
         <span><kbd>ESC</kbd> PAUSE</span>
       </div>
     </div>
@@ -57,6 +59,7 @@
           <span><kbd>CLICK</kbd> INSPECT ITEM</span>
           <span><kbd>C</kbd> CART</span>
           <span><kbd>M</kbd> SOUND</span>
+        <span><kbd>I</kbd> INVERT LOOK</span>
         </div>
       </div>
     </div>
@@ -103,9 +106,25 @@
       </div>
       <footer class="cart__foot">
         <div class="cart__total"><span>TOTAL</span><b id="cart-total">$0</b></div>
-        <button id="checkout-btn" class="btn btn--solid btn--wide">CHECKOUT</button>
+        <button id="checkout-btn" class="btn btn--solid btn--wide">PLACE ORDER</button>
+        <div id="cart-note" class="cart__note"></div>
       </footer>
     </aside>
+
+    <!-- Order placed -->
+    <div id="congrats" class="congrats hidden" role="dialog" aria-modal="true" aria-labelledby="congrats-title">
+      <canvas id="confetti"></canvas>
+      <div class="congrats__box">
+        <div id="congrats-ref" class="congrats__ref"></div>
+        <h2 id="congrats-title">CONGRATULATIONS</h2>
+        <p class="congrats__sub">YOUR ORDER IS PLACED</p>
+        <div id="congrats-total" class="congrats__total"></div>
+        <div id="congrats-items" class="congrats__meta"></div>
+        <div id="congrats-left" class="congrats__meta congrats__meta--green"></div>
+        <button id="congrats-continue" class="btn btn--solid btn--wide">CONTINUE SHOPPING</button>
+        <button id="congrats-like" class="btn btn--wide">GIVE A LIKE AND SUBSCRIBE ↗</button>
+      </div>
+    </div>
 
     <div id="toast" class="toast"></div>
 

@@ -1,11 +1,7 @@
 // ---------------------------------------------------------------------------
 // Try-on state: what the visitor is currently wearing, one item per body slot.
-// Persisted to localStorage; emits 'change' for the avatar and the UI.
+// Session-only (a reload starts with nothing on); emits 'change' for the avatar and the UI.
 // ---------------------------------------------------------------------------
-import { PRODUCTS } from './config.js';
-
-const KEY = 'rawsoul-outfit-v1';
-
 /** Which body slot each product occupies. */
 export const SLOT = {
   cap: 'head',
@@ -24,21 +20,10 @@ export const SLOT_ORDER = ['head', 'outer', 'top', 'bottom', 'feet', 'hand'];
 export class Outfit extends EventTarget {
   constructor() {
     super();
-    this.slots = {};
-    try {
-      const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-      for (const [slot, it] of Object.entries(raw)) if (PRODUCTS[it?.productId] && SLOT[it.productId] === slot) this.slots[slot] = it;
-    } catch {
-      /* start with nothing on */
-    }
+    this.slots = {}; // every visit starts with nothing on
   }
 
   save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(this.slots));
-    } catch {
-      /* ignore */
-    }
     this.dispatchEvent(new Event('change'));
   }
 

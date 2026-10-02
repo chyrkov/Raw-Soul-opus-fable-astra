@@ -97,6 +97,36 @@ export class Ambient {
     noise.start();
   }
 
+  /** ~1 second of coins spilling: a burst of short, bright metallic pings. */
+  coins() {
+    this.start();
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    if (ctx.state === 'suspended') ctx.resume();
+    const out = ctx.createGain();
+    out.gain.value = 0.5;
+    out.connect(ctx.destination);
+    const t0 = ctx.currentTime + 0.02;
+    for (let i = 0; i < 22; i++) {
+      // dense at first, thinning out as the last coins settle
+      const t = t0 + Math.pow(Math.random(), 1.6) * 0.85;
+      const base = 2400 + Math.random() * 3200;
+      for (const [ratio, level] of [[1, 0.16], [1.48, 0.1], [2.71, 0.05]]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * ratio, t);
+        osc.frequency.exponentialRampToValueAtTime(base * ratio * 0.985, t + 0.12);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(level * (0.5 + Math.random() * 0.5), t + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09 + Math.random() * 0.1);
+        osc.connect(g).connect(out);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      }
+    }
+  }
+
   setMuted(muted) {
     this.muted = muted;
     try {

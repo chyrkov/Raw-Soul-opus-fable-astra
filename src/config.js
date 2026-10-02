@@ -7,6 +7,13 @@
 export const BRAND = {
   name: 'RAWSOUL',
   byline: 'By Sergei Chyrkov',
+  // "Give a like and subscribe" in the order popup. Empty = falls back to the YouTube channel link.
+  videoUrl: '',
+  // clickable wall buttons under the neon sign; each opens in a new tab
+  links: [
+    { label: 'FOLLOW ON X', url: 'https://x.com/sergeichyrkov' },
+    { label: 'SUBSCRIBE ON YOUTUBE', url: 'https://www.youtube.com/channel/UCxPu6HTtD9crtYerqBhdSLQ?sub_confirmation=1' },
+  ],
   welcome: 'WELCOME TO RAWSOUL',
   season: 'SS26',
 };

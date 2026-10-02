@@ -32,13 +32,20 @@ export class Interaction {
     const hit = this.ray.intersectObjects(this.targets, true)[0];
     if (!hit) return null;
     let o = hit.object;
-    while (o && !o.userData.productId) o = o.parent;
+    while (o && !o.userData.productId && !o.userData.link && !o.userData.action) o = o.parent;
     return o ?? null;
   }
 
   /** Pick at a screen position (touch taps). */
   pickAt(clientX, clientY) {
     return this.cast(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1));
+  }
+
+  /** Take an item out of the world's interactive set (e.g. once it has been taken). */
+  remove(item) {
+    if (this.hovered === item) this.setHovered(null);
+    this.items.splice(this.items.indexOf(item), 1);
+    this.targets.splice(this.targets.indexOf(item), 1);
   }
 
   setHovered(item) {
@@ -69,7 +76,7 @@ function tint(item, on) {
   for (const m of item.userData.mats) {
     if (on) {
       m.emissive.set(PALETTE.green);
-      m.emissiveIntensity = 0.32;
+      m.emissiveIntensity = item.userData.glow ?? 0.32;
     } else {
       m.emissive.set(m.userData.baseEmissive);
       m.emissiveIntensity = m.userData.baseIntensity;

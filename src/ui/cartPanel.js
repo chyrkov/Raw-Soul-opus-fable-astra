@@ -20,8 +20,12 @@ export class CartPanel {
    * @param onOpen  () => void
    * @param onClose () => void
    * @param outfit  Outfit store — shown as "your look" with take-off buttons
+   * @param wallet  Wallet store — an order can only be placed if it covers the total
+   * @param onOrder (order) => void, after a successful order
    */
-  constructor(cart, { onOpen, onClose, outfit }) {
+  constructor(cart, { onOpen, onClose, outfit, wallet, onOrder }) {
+    this.wallet = wallet;
+    this.onOrder = onOrder;
     this.cart = cart;
     this.outfit = outfit;
     this.el = $('cart');
@@ -34,6 +38,7 @@ export class CartPanel {
     $('cart-close').addEventListener('click', () => this.close());
     $('checkout-btn').addEventListener('click', () => this.checkout());
     cart.addEventListener('change', () => this.render());
+    wallet.addEventListener('change', () => this.render());
     outfit.addEventListener('change', () => this.renderLook());
     $('look-clear').addEventListener('click', () => outfit.clear());
     this.renderLook();
@@ -62,9 +67,9 @@ export class CartPanel {
     this.onClose();
   }
 
-  /** Placeholder checkout: logs the order and shows a confirmation. */
+  /** Pay from the wallet, log the order and hand it to the congratulations popup. */
   checkout() {
-    if (!this.cart.lines.length) return;
+    if (!this.cart.lines.length || !this.wallet.canAfford(this.cart.total)) return;
     const order = {
       id: 'RS-' + Date.now().toString(36).toUpperCase(),
       placedAt: new Date().toISOString(),
@@ -77,9 +82,11 @@ export class CartPanel {
         unitPrice: PRODUCTS[l.productId].price,
       })),
     };
-    console.log('[RAWSOUL] order placed (demo — no payment taken)', order);
+    console.log('[RAWSOUL] order placed (demo — no real payment)', order);
+    this.wallet.spend(order.total);
     this.receipt = order;
     this.cart.clear(); // triggers render()
+    this.onOrder(order);
   }
 
   /** What the visitor is currently wearing. */
@@ -105,7 +112,9 @@ export class CartPanel {
     const { cart } = this;
     $('cart-count').textContent = cart.count;
     $('cart-total').textContent = formatPrice(cart.total);
-    $('checkout-btn').disabled = cart.lines.length === 0;
+    const broke = cart.lines.length > 0 && !this.wallet.canAfford(cart.total);
+    $('checkout-btn').disabled = cart.lines.length === 0 || broke;
+    $('cart-note').textContent = broke ? (this.wallet.balance === 0 ? 'NO MONEY. GO FIND SOME.' : 'NOT ENOUGH MONEY FOR THIS ORDER.') : '';
 
     const wrap = $('cart-lines');
     if (!cart.lines.length) {
@@ -117,7 +126,7 @@ export class CartPanel {
           el('br'),
           `TOTAL ${formatPrice(this.receipt.total)}`,
           el('br'),
-          'DEMO CHECKOUT — NO PAYMENT WAS TAKEN.',
+          'PAID IN CASH.',
         );
       } else {
         empty.append(el('b', '', 'NOTHING HERE'), 'WALK THE FLOOR. CLICK AN ITEM.');

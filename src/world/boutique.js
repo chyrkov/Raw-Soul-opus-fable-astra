@@ -13,7 +13,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROOM, PALETTE, BRAND } from '../config.js';
-import { concreteTexture, floorTexture, signTexture, beamTexture } from '../core/textures.js';
+import { concreteTexture, floorTexture, signTexture, beamTexture, banknoteTexture } from '../core/textures.js';
 import { buildItem, buildMannequin } from './garments.js';
 
 const { halfW: W, halfD: D, height: H, wallT: T, doorLeaf, doorH } = ROOM;
@@ -347,11 +347,90 @@ export function buildBoutique(scene, { font }) {
     sign.userData.noShadow = true;
     root.add(sign);
   }
+  // link buttons under the sign: picked like products, but they open a URL
+  BRAND.links.forEach((link, i) => {
+    const BW = 1.25;
+    const BH = 0.26;
+    const btn = new THREE.Group();
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(BW, BH, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.55, metalness: 0.3 }),
+    );
+    const tex = signTexture({
+      w: 1024, h: 212, bg: '#080808',
+      lines: [{ text: link.label + '  ↗', size: 78, x: 512, y: 133, align: 'center', maxW: 940 }],
+    });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.02, BH - 0.02), new THREE.MeshBasicMaterial({ map: tex }));
+    face.position.z = 0.032;
+    face.userData.noShadow = true;
+    btn.add(plate, face);
+    btn.position.set((i - (BRAND.links.length - 1) / 2) * (BW + 0.12), 2.95, -D + 0.03);
+    plate.material.userData.baseEmissive = 0x000000;
+    plate.material.userData.baseIntensity = 1;
+    btn.userData = { link, mats: [plate.material], hoverScale: 1.04 };
+    root.add(btn);
+    items.push(btn);
+  });
+
   box(3.0, 1.05, 0.8, concrete(3, 1.2), 3.6, 0.525, -9.3, { blocker: true });
   box(3.1, 0.05, 0.9, gloss, 3.6, 1.075, -9.3);
   place('cap', 'black', 'display', 3.0, 1.1, -9.25, 0.3);
   place('knit', 'bone', 'display', 4.3, 1.1, -9.3, -0.15);
   collide(2.0, 5.2, -9.8, -8.8);
+
+  // ---- the take: a pallet of banded cash behind the counter ----------------
+  {
+    const X = 4.35;
+    const Z = -10.7;
+    const BW = 0.165; // one bundle
+    const BH = 0.05;
+    const BD = 0.072;
+    const NX = 4;
+    const NZ = 6;
+    const NY = 8; // low enough to stay out of sight behind the counter
+    box(NX * BW + 0.12, 0.1, NZ * BD + 0.12, matteBlack, X, 0.05, Z, { blocker: true }); // pallet
+
+    const edge = new THREE.MeshStandardMaterial({ color: 0xcfd8c4, roughness: 0.9 });
+    const face = new THREE.MeshStandardMaterial({ map: banknoteTexture(), roughness: 0.8 });
+    const geo = new THREE.BoxGeometry(BW * 0.97, BH * 0.94, BD * 0.95);
+    const loose = 14;
+    // only the visible shell of the block is instanced, plus a loose heap on top
+    const spots = [];
+    for (let y = 0; y < NY; y++)
+      for (let x = 0; x < NX; x++)
+        for (let z = 0; z < NZ; z++)
+          if (y === NY - 1 || x === 0 || x === NX - 1 || z === NZ - 1) spots.push([x, y, z]);
+    const cash = new THREE.InstancedMesh(geo, [edge, edge, face, face, edge, edge], spots.length + loose);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const one = new THREE.Vector3(1, 1, 1);
+    const p = new THREE.Vector3();
+    spots.forEach(([x, y, z], i) => {
+      e.set(0, (Math.random() - 0.5) * 0.05, 0);
+      p.set((x - (NX - 1) / 2) * BW + (Math.random() - 0.5) * 0.006, 0.1 + BH / 2 + y * BH, (z - (NZ - 1) / 2) * BD + (Math.random() - 0.5) * 0.006);
+      cash.setMatrixAt(i, m.compose(p, q.setFromEuler(e), one));
+    });
+    const top = 0.1 + NY * BH;
+    for (let i = 0; i < loose; i++) {
+      e.set((Math.random() - 0.5) * 0.5, Math.random() * Math.PI, (Math.random() - 0.5) * 0.5);
+      const r = Math.random() * 0.2;
+      const a = Math.random() * Math.PI * 2;
+      p.set(Math.cos(a) * r * 1.3, top + 0.03 + (0.2 - r) * 0.5 * Math.random(), Math.sin(a) * r * 0.8);
+      cash.setMatrixAt(spots.length + i, m.compose(p, q.setFromEuler(e), one));
+    }
+    const stack = new THREE.Group();
+    stack.add(cash);
+    stack.position.set(X, 0, Z);
+    for (const mat of [edge, face]) {
+      mat.userData.baseEmissive = 0x000000;
+      mat.userData.baseIntensity = 1;
+    }
+    stack.userData = { action: 'steal', tooltip: 'STEAL THE MONEY?', mats: [edge, face], hoverScale: 1.03, glow: 0.55 };
+    root.add(stack);
+    items.push(stack);
+    collide(X - NX * BW / 2 - 0.08, X + NX * BW / 2 + 0.08, Z - 0.5, Z + NZ * BD / 2 + 0.08);
+  }
 
   // ---- fitting rooms (back-left) -------------------------------------------
   box(4.5, 3.0, 0.15, matteBlack, -5.75, 1.5, -9.15, { blocker: true });

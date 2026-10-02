@@ -37,7 +37,8 @@ export class ProductModal {
       this.addedTimer = setTimeout(() => this.refreshAddButton(), 1300);
     });
     $('p-try').addEventListener('click', () => {
-      const { productId, colorKey } = this.state;
+      const { productId, colorKey, size } = this.state;
+      if (!size && !outfit.isWearing(productId, colorKey)) return;
       if (outfit.isWearing(productId, colorKey)) outfit.remove(SLOT[productId]);
       else {
         outfit.wear(productId, colorKey);
@@ -112,6 +113,7 @@ export class ProductModal {
           this.state.size = size;
           this.renderSizes();
           this.refreshAddButton();
+          this.refreshTryButton();
         });
         return b;
       }),
@@ -129,6 +131,7 @@ export class ProductModal {
     const on = this.outfit.isWearing(this.state.productId, this.state.colorKey);
     const btn = $('p-try');
     btn.textContent = on ? 'TAKE IT OFF' : 'TRY IT ON';
+    btn.disabled = !on && !this.state.size; // a size must be picked before trying on
     btn.classList.toggle('is-on', on);
   }
 
