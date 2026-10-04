@@ -8,7 +8,7 @@ export const BRAND = {
   name: 'RAWSOUL',
   byline: 'By Sergei Chyrkov',
   // "Give a like and subscribe" in the order popup. Empty = falls back to the YouTube channel link.
-  videoUrl: '',
+  videoUrl: 'https://youtu.be/3ziCXSiZcTc',
   // gift box on the fitting-room bench
   gift: {
     label: 'Get a Free Brand-Consistent Animation Prompt Template',
