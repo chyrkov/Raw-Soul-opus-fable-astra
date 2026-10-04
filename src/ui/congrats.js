@@ -21,12 +21,38 @@ export class Congrats {
     });
   }
 
+  /** An order went through. */
   show(order, balanceLeft) {
-    $('congrats-ref').textContent = `ORDER ${order.id}`;
-    $('congrats-total').textContent = formatPrice(order.total);
     const pieces = order.lines.reduce((n, l) => n + l.qty, 0);
-    $('congrats-items').textContent = `${pieces} ${pieces === 1 ? 'PIECE' : 'PIECES'} · PAID IN CASH`;
-    $('congrats-left').textContent = `${balanceLeft.toLocaleString('en-US').replace(/,/g, ' ')} USD LEFT`;
+    this.open({
+      ref: `ORDER ${order.id}`,
+      sub: 'YOUR ORDER IS PLACED',
+      big: formatPrice(order.total),
+      meta: `${pieces} ${pieces === 1 ? 'PIECE' : 'PIECES'} · PAID IN CASH`,
+      note: `${balanceLeft.toLocaleString('en-US').replace(/,/g, ' ')} USD LEFT`,
+      action: 'CONTINUE SHOPPING',
+    });
+  }
+
+  /** Every secret in the store has been found. */
+  showSecrets(total) {
+    this.open({
+      ref: 'STORE 001 / CLASSIFIED',
+      sub: 'YOU FOUND ALL THE SECRETS',
+      big: `${total}/${total}`,
+      meta: 'THE MONEY · THE GIFT · THE DISCO BALL',
+      note: 'NOTHING LEFT TO HIDE',
+      action: 'CONTINUE',
+    });
+  }
+
+  open({ ref, sub, big, meta, note, action }) {
+    $('congrats-ref').textContent = ref;
+    $('congrats-sub').textContent = sub;
+    $('congrats-total').textContent = big;
+    $('congrats-items').textContent = meta;
+    $('congrats-left').textContent = note;
+    $('congrats-continue').textContent = action;
     this.el.classList.remove('hidden');
     this.isOpen = true;
 

@@ -91,6 +91,14 @@ composer.addPass(new OutputPass());
 let state = 'loading';
 let world, player, interaction, intro, touch, avatar;
 let inStore = false;
+let wasInYellow = false;
+let partyOn = false;
+
+// Yellow room sound: tube hum normally; once the button is hit, a beat (muffled from outside).
+function syncYellowAudio() {
+  audio.setHum(wasInYellow && !partyOn ? 1 : 0);
+  audio.setParty(partyOn ? (wasInYellow ? 1 : 0.3) : 0);
+}
 
 const cart = new Cart();
 const audio = new Ambient();
@@ -218,7 +226,36 @@ const cartPanel = new CartPanel(cart, {
 });
 
 // "Continue shopping" closes the popup and the cart, and drops back into the store.
-const congrats = new Congrats({ onContinue: () => cartPanel.close() });
+const congrats = new Congrats({
+  onContinue: () => {
+    if (cartPanel.isOpen) return cartPanel.close();
+    congrats.hide(); // the "all secrets found" popup, shown over the store itself
+    resume();
+  },
+});
+
+// Secrets: the money, the gift and the disco ball. Counted in the HUD; finding all three
+// earns its own congratulations popup. Session-only, like the things themselves.
+const SECRETS = ['money', 'gift', 'disco'];
+const found = new Set();
+function foundSecret(id) {
+  if (found.has(id)) return;
+  found.add(id);
+  const el = $('secrets');
+  el.textContent = `SECRETS ${found.size}/${SECRETS.length}`;
+  el.classList.remove('is-bump');
+  void el.offsetWidth; // restart the blink
+  el.classList.add('is-bump');
+  if (found.size < SECRETS.length) return;
+  // give the last secret a moment to play out, then wait until the visitor is back on the floor
+  const tryShow = () => {
+    if (state !== 'playing' && state !== 'paused') return setTimeout(tryShow, 400);
+    setState('popup');
+    if (isLocked()) document.exitPointerLock();
+    congrats.showSecrets(SECRETS.length);
+  };
+  setTimeout(tryShow, 2600);
+}
 
 // Balance readout (top right). It rolls towards the wallet's balance whenever that changes.
 const moneyEl = $('money');
@@ -247,15 +284,34 @@ function stealMoney(stack) {
   renderer.shadowMap.needsUpdate = true;
   audio.coins();
   wallet.add(1_000_000);
+  foundSecret('money');
   rollMoney(2000);
 }
 
 function openProduct(item) {
   if (!item) return;
   if (item.userData.action === 'steal') return stealMoney(item);
+  if (item.userData.action === 'party') {
+    audio.click();
+    partyOn = world.party.toggle();
+    foundSecret('disco');
+    syncYellowAudio();
+    return;
+  }
+  if (item.userData.action === 'door') {
+    if (world.fitting.toggle(player.pos)) showHover(item); // refresh the open / close tooltip
+    else toast('STEP OUT OF THE DOORWAY FIRST');
+    return;
+  }
   if (item.userData.link) {
     // wall buttons: open the link in a new tab (called from a click, so not blocked)
     window.open(item.userData.link.url, '_blank', 'noopener,noreferrer');
+    if (item.userData.once) {
+      // one-time pickups (the gift) are gone once claimed
+      interaction.remove(item);
+      item.visible = false;
+      foundSecret('gift');
+    }
     if (isLocked()) document.exitPointerLock();
     return;
   }
@@ -305,6 +361,10 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (state === 'modal') modal.close();
     else if (state === 'cart') cartPanel.close();
+    else if (state === 'popup') {
+      congrats.hide();
+      resume();
+    }
     else if (state === 'playing' && freeLook) setState('paused');
     return;
   }
@@ -436,9 +496,16 @@ function frame(dt) {
   if (inStore) {
     player.update(dt);
     avatar.update(player);
+    // the yellow room hums
+    const yr = world.yellowRoom;
+    const inYellow = player.pos.x < yr.maxX && player.pos.x > yr.minX;
+    if (inYellow !== wasInYellow) {
+      wasInYellow = inYellow;
+      syncYellowAudio();
+    }
     interaction.update(dt, state === 'playing' && !IS_TOUCH, freeLook ? cursor.ndc : undefined);
   }
-  world.update(time);
+  world.update(time, dt);
 
   if (state === 'modal') {
     // the boutique frame stays frozen behind the modal; only the viewer renders
@@ -462,7 +529,7 @@ tick();
 
 if (import.meta.env.DEV) {
   // handy for poking at the scene from the console during development
-  window.__rawsoul = { scene, camera, renderer, cart, get world() { return world; }, get player() { return player; }, get intro() { return intro; }, get state() { return state; }, get interaction() { return interaction; }, outfit, wallet, stealMoney, setState, openProduct, enter,
+  window.__rawsoul = { scene, camera, renderer, cart, get world() { return world; }, get player() { return player; }, get intro() { return intro; }, get state() { return state; }, get interaction() { return interaction; }, outfit, wallet, stealMoney, foundSecret, setState, openProduct, enter,
     // advance the simulation manually (useful when the tab is hidden and rAF is paused)
     step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) frame(dt); } };
 }

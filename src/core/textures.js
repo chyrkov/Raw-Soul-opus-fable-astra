@@ -195,6 +195,61 @@ export function banknoteTexture() {
   return tex;
 }
 
+// --- The yellow room -----------------------------------------------------------
+/** Faded yellow wallpaper with a faint repeating motif. One tile = ~1m. */
+export function wallpaperTexture(repX, repY) {
+  const S = 256;
+  const [c, g] = makeCanvas(S, S);
+  g.fillStyle = '#c9b455';
+  g.fillRect(0, 0, S, S);
+  g.strokeStyle = 'rgba(150,128,40,0.5)';
+  g.lineWidth = 2;
+  for (let x = 0; x < S; x += 32) {
+    for (let y = (x / 32) % 2 ? 16 : 0; y < S; y += 32) {
+      g.beginPath(); // small chevron
+      g.moveTo(x + 8, y + 20);
+      g.lineTo(x + 16, y + 10);
+      g.lineTo(x + 24, y + 20);
+      g.stroke();
+    }
+  }
+  for (let x = 0; x < S; x += 32) {
+    g.fillStyle = 'rgba(120,100,30,0.10)';
+    g.fillRect(x, 0, 1, S);
+  }
+  blotches(g, S, S, 14, 'rgba(90,70,10,0.10)', 'rgba(255,240,170,0.08)');
+  grain(g, S, S, 10);
+  return finish(new THREE.CanvasTexture(c), repX, repY);
+}
+
+/** Damp, worn office carpet. */
+export function carpetTexture(repX, repY) {
+  const S = 256;
+  const [c, g] = makeCanvas(S, S);
+  g.fillStyle = '#8a7a41';
+  g.fillRect(0, 0, S, S);
+  blotches(g, S, S, 22, 'rgba(50,40,10,0.16)', 'rgba(190,170,90,0.08)');
+  grain(g, S, S, 34);
+  return finish(new THREE.CanvasTexture(c), repX, repY);
+}
+
+/** Suspended ceiling tiles. One tile of texture = one 0.6m ceiling tile. */
+export function ceilingTileTexture(repX, repY) {
+  const S = 128;
+  const [c, g] = makeCanvas(S, S);
+  g.fillStyle = '#d2c99c';
+  g.fillRect(0, 0, S, S);
+  grain(g, S, S, 16);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = 'rgba(110,100,60,0.35)';
+    g.fillRect(Math.random() * S, Math.random() * S, 1.5, 1.5);
+  }
+  g.strokeStyle = 'rgba(80,72,40,0.7)';
+  g.lineWidth = 3;
+  g.strokeRect(0, 0, S, S);
+  return finish(new THREE.CanvasTexture(c), repX, repY);
+}
+
 /** White-to-black vertical ramp for additive light beams. */
 export function beamTexture() {
   const [c, g] = makeCanvas(8, 256);

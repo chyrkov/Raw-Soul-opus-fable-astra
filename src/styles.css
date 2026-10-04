@@ -352,3 +352,13 @@ body.is-free #scene:active { cursor: grabbing; }
 .congrats__meta { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; color: var(--grey); margin-bottom: 6px; }
 .congrats__meta--green { color: var(--green); margin-bottom: 24px; }
 .congrats .btn + .btn { margin-top: 8px; }
+
+/* ---------- Secrets counter (same voice as the "SS26 / STORE 001" tag) ---------- */
+.secrets {
+  position: absolute; top: 102px; right: 18px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--green);
+  pointer-events: none; white-space: nowrap;
+}
+.secrets.is-bump { animation: secrets-bump 0.6s steps(2) 2; }
+@keyframes secrets-bump { 50% { color: var(--pink); } }
+@media (max-width: 760px) { .secrets { top: 78px; right: 10px; } }

@@ -9,6 +9,11 @@ export const BRAND = {
   byline: 'By Sergei Chyrkov',
   // "Give a like and subscribe" in the order popup. Empty = falls back to the YouTube channel link.
   videoUrl: '',
+  // gift box on the fitting-room bench
+  gift: {
+    label: 'Get a Free Brand-Consistent Animation Prompt Template',
+    url: 'https://buymeacoffee.com/sergeichyrkov/e/583018',
+  },
   // clickable wall buttons under the neon sign; each opens in a new tab
   links: [
     { label: 'FOLLOW ON X', url: 'https://x.com/sergeichyrkov' },

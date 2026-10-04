@@ -97,6 +97,144 @@ export class Ambient {
     noise.start();
   }
 
+  /** Fluorescent-tube hum for the yellow room. `amount` 0…1 fades it in and out. */
+  setHum(amount) {
+    if (!this.ctx) return;
+    if (!this.hum) {
+      if (amount <= 0) return;
+      const ctx = this.ctx;
+      this.hum = ctx.createGain();
+      this.hum.gain.value = 0;
+      this.hum.connect(this.master);
+      for (const [freq, level, type] of [[60, 0.5, 'sawtooth'], [120, 0.35, 'square'], [180, 0.12, 'sine']]) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = freq;
+        const g = ctx.createGain();
+        g.gain.value = level;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 900;
+        osc.connect(g).connect(lp).connect(this.hum);
+        osc.start();
+      }
+    }
+    this.hum.gain.setTargetAtTime(amount * 0.22, this.ctx.currentTime, 0.4);
+  }
+
+  /** A chunky mechanical button click. */
+  click() {
+    this.start();
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + 0.01;
+    for (const [freq, at, level] of [[1900, 0, 0.35], [260, 0.012, 0.6]]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t + at);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.5, t + at + 0.05);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(level, t + at);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.07);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t + at);
+      osc.stop(t + at + 0.1);
+    }
+  }
+
+  /**
+   * Party beat for the yellow room (122 bpm: kick, clap, hats, bouncing bass).
+   * `level` 0 stops it; anything above sets its volume.
+   */
+  setParty(level) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    if (!this.party) {
+      if (level <= 0) return;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(this.master);
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+      const nd = noise.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      this.party = { gain, noise, next: 0, step: 0, bar: 0, active: false };
+      setInterval(() => this.scheduleParty(), 50);
+    }
+    const p = this.party;
+    if (level > 0 && !p.active) {
+      p.next = ctx.currentTime + 0.06;
+      p.step = 0;
+      p.bar = 0;
+    }
+    p.active = level > 0;
+    p.gain.gain.setTargetAtTime(level * 1.5, ctx.currentTime, 0.15);
+  }
+
+  scheduleParty() {
+    const p = this.party;
+    if (!p.active) return;
+    const ctx = this.ctx;
+    const STEP = 60 / 122 / 4; // sixteenth note
+    while (p.next < ctx.currentTime + 0.15) {
+      this.partyStep(p.step, p.bar, p.next);
+      p.next += STEP;
+      if (++p.step === 16) {
+        p.step = 0;
+        p.bar++;
+      }
+    }
+  }
+
+  partyStep(step, bar, t) {
+    const ctx = this.ctx;
+    const out = this.party.gain;
+    const tone = (type, f0, f1, dur, level, cutoff) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(level, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      let node = osc.connect(g);
+      if (cutoff) {
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = cutoff;
+        node = node.connect(lp);
+      }
+      node.connect(out);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    };
+    const hit = (type, freq, dur, level) => {
+      const src = ctx.createBufferSource();
+      src.buffer = this.party.noise;
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(level, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f).connect(g).connect(out);
+      src.start(t);
+      src.stop(t + dur + 0.02);
+    };
+    const beat = step % 4;
+    if (beat === 0) tone('sine', 150, 45, 0.22, 0.9); // four-on-the-floor kick
+    if (step === 4 || step === 12) hit('bandpass', 1600, 0.14, 0.4); // clap
+    if (beat === 2) hit('highpass', 7000, 0.06, 0.22); // open hat on the off-beat
+    else if (step % 2 === 1) hit('highpass', 9000, 0.025, 0.08);
+    // octave-bouncing bass between the kicks
+    const root = [55, 55, 43.65, 49][bar % 4];
+    if (beat === 2) tone('sawtooth', root, root, 0.11, 0.3, 500);
+    if (beat === 3) tone('sawtooth', root * 2, root * 2, 0.1, 0.24, 700);
+    // a little stab on top, every other bar
+    if (bar % 2 === 1 && (step === 3 || step === 6 || step === 11)) {
+      for (const n of [root * 4, root * 4 * 1.2, root * 6]) tone('square', n, n, 0.12, 0.05, 1800);
+    }
+  }
+
   /** ~1 second of coins spilling: a burst of short, bright metallic pings. */
   coins() {
     this.start();
