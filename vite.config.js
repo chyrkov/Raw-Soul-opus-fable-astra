@@ -15,7 +15,7 @@ export default defineConfig({
   },
   plugins: [
     {
-      // Serve /rawsoul-xxx (no trailing slash) as its index page in dev & preview.
+      // Redirect /rawsoul-xxx → /rawsoul-xxx/ so relative ./src/* assets resolve.
       name: 'version-routes',
       configureServer: addRoutes,
       configurePreviewServer: addRoutes,
@@ -24,9 +24,14 @@ export default defineConfig({
 });
 
 function addRoutes(server) {
-  server.middlewares.use((req, _res, next) => {
-    const m = req.url.match(/^\/(rawsoul-(?:opus-5\.5|fable-5\.2))(\?.*)?$/);
-    if (m) req.url = `/${m[1]}/${m[2] || ''}`;
+  server.middlewares.use((req, res, next) => {
+    const m = req.url?.match(/^\/(rawsoul-(?:opus-5\.5|fable-5\.2))(\?.*)?$/);
+    if (m) {
+      res.statusCode = 301;
+      res.setHeader('Location', `/${m[1]}/${m[2] ?? ''}`);
+      res.end();
+      return;
+    }
     next();
   });
 }
