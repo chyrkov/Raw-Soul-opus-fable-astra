@@ -14,6 +14,7 @@
 //   intro.js            3D type, melt, doors
 //   audio.js            generated ambience
 // ---------------------------------------------------------------------------
+import { inject } from '@vercel/analytics';
 import * as THREE from 'three';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -36,6 +37,9 @@ import { Outfit } from './outfit.js';
 import { Wallet } from './store/wallet.js';
 import { Congrats } from './ui/congrats.js';
 import { Avatar, AVATAR_LAYER } from './world/avatar.js';
+
+// Initialize Vercel Web Analytics
+inject();
 
 const $ = (id) => document.getElementById(id);
 // resolves on the next frame, or after a short timeout if the tab is hidden (rAF paused)
