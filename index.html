@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
+    <link rel="icon" href="/astra-6.3/mark.svg" />
     <title>RAWSOUL — Versions</title>
     <style>
       :root { --bg: #050505; --fg: #f2f2f0; --dim: #8a8a86; --line: #2a2a28; }
@@ -15,13 +16,25 @@
         padding: 48px 16px; gap: 48px;
       }
       header { text-align: center; }
-      h1 { font-size: clamp(40px, 9vw, 96px); letter-spacing: 0.18em; font-weight: 800; }
+      h1 { font-size: clamp(32px, 9vw, 96px); letter-spacing: 0.18em; font-weight: 800; }
       header p { margin-top: 12px; color: var(--dim); letter-spacing: 0.3em; font-size: 12px; text-transform: uppercase; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; width: min(860px, 100%); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; width: min(1140px, 100%); }
       .card { border: 1px solid var(--line); padding: 32px; display: flex; flex-direction: column; gap: 20px; }
       .tag { color: var(--dim); font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; }
+      .card--astra { --accent: #b1ff16; border-color: #687e38; background: linear-gradient(150deg, #151a0c, transparent 65%); }
+      .card--astra .tag { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--accent); }
+      .badge { font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: 0.12em; }
+      .card--astra .btn { border-color: var(--accent); background: var(--accent); color: var(--bg); font-weight: 700; }
+      .card--astra .btn:is(:hover, :focus-visible) { background: var(--fg); border-color: var(--fg); }
       .card h2 { font-size: 28px; font-weight: 700; }
       .card p { color: var(--dim); line-height: 1.5; font-size: 14px; flex: 1; }
+      .card__desc { flex: 1; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+      .card__desc p { flex: unset; }
+      .card__tutorial {
+        font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
+        color: var(--fg); text-decoration: underline; text-underline-offset: 4px;
+      }
+      .card__tutorial:hover, .card__tutorial:focus-visible { color: var(--dim); outline: none; }
       .btn {
         display: block; text-align: center; padding: 16px; border: 1px solid var(--fg);
         color: var(--fg); text-decoration: none; letter-spacing: 0.25em; font-size: 13px;
@@ -43,20 +56,35 @@
       <section class="card">
         <span class="tag">Version 1</span>
         <h2>Opus 5.5</h2>
-        <p>The original 3D boutique, built with Opus 5.5.</p>
-        <a class="btn" href="/rawsoul-opus-5.5">Enter</a>
-        <span class="path">/rawsoul-opus-5.5</span>
+        <div class="card__desc">
+          <p>The original 3D boutique, built with Opus 5.5.</p>
+          <a
+            class="card__tutorial"
+            href="https://youtu.be/3ziCXSiZcTc?si=t5SYPuscVuWwtI3V"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Watch full tutorial ↗</a>
+        </div>
+        <a class="btn" href="/rawsoul-opus-5.5/">Enter</a>
+        <span class="path">/rawsoul-opus-5.5/</span>
       </section>
       <section class="card">
         <span class="tag">Version 2</span>
         <h2>Fable 5.2</h2>
         <p>The second take on the boutique, built with Fable 5.2.</p>
-        <a class="btn" href="/rawsoul-fable-5.2">Enter</a>
-        <span class="path">/rawsoul-fable-5.2</span>
+        <a class="btn" href="/rawsoul-fable-5.2/">Enter</a>
+        <span class="path">/rawsoul-fable-5.2/</span>
+      </section>
+      <section class="card card--astra">
+        <span class="tag">Version 3 <span class="badge">Latest</span></span>
+        <h2>Astra 6.3</h2>
+        <p>Browse ten looks in the neon showroom, inspect the stitching in 3D and hear the music change as you explore.</p>
+        <a class="btn" href="/astra-6.3/">Enter</a>
+        <span class="path">/astra-6.3/</span>
       </section>
     </main>
     <footer>
-      Projects built in Claude Code for demo purposes by
+      Demo projects by
       <a href="https://www.youtube.com/@sergei-chyrkov" target="_blank" rel="noopener">Sergei Chyrkov</a>
     </footer>
   </body>
