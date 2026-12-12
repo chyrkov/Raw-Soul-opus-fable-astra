@@ -7,15 +7,16 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        hub: resolve(__dirname, 'index.html'),
-        opus: resolve(__dirname, 'rawsoul-opus-5.5/index.html'),
-        fable: resolve(__dirname, 'rawsoul-fable-5.2/index.html'),
+        hub: resolve(import.meta.dirname, 'index.html'),
+        opus: resolve(import.meta.dirname, 'rawsoul-opus-5.5/index.html'),
+        fable: resolve(import.meta.dirname, 'rawsoul-fable-5.2/index.html'),
+        astra: resolve(import.meta.dirname, 'astra-6.3/index.html'),
       },
     },
   },
   plugins: [
     {
-      // Redirect /rawsoul-xxx → /rawsoul-xxx/ so relative ./src/* assets resolve.
+      // Add the trailing slash to version URLs so relative ./src/* assets resolve.
       name: 'version-routes',
       configureServer: addRoutes,
       configurePreviewServer: addRoutes,
@@ -25,7 +26,7 @@ export default defineConfig({
 
 function addRoutes(server) {
   server.middlewares.use((req, res, next) => {
-    const m = req.url?.match(/^\/(rawsoul-(?:opus-5\.5|fable-5\.2))(\?.*)?$/);
+    const m = req.url?.match(/^\/(rawsoul-(?:opus-5\.5|fable-5\.2)|astra-6\.3)(\?.*)?$/);
     if (m) {
       res.statusCode = 301;
       res.setHeader('Location', `/${m[1]}/${m[2] ?? ''}`);
